@@ -78,8 +78,8 @@ Così puoi:
 
 Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 
-- **`nanoAdv_v0.3.bin`** — applicazione: copiala sulla microSD e installala con **M5Launcher**
-- **`nanoAdv_v0.3_merged.bin`** (4 MB) — immagine completa da scrivere all'indirizzo `0x0` con esptool / M5Burner
+- **`nanoAdv_v0.4.bin`** — applicazione: copiala sulla microSD e installala con **M5Launcher**
+- **`nanoAdv_v0.4_merged.bin`** (4 MB) — immagine completa da scrivere all'indirizzo `0x0` con esptool / M5Burner
 
 ### Compilazione
 
@@ -98,7 +98,9 @@ Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 
 ### Stato del progetto
 
-🚧 **In sviluppo.** Versione attuale: **v0.3** — provata su Cardputer ADV + NanoVNA-H con firmware DiSlord.
+🚧 **In sviluppo.** Versione attuale: **v0.4** — provata su Cardputer ADV + NanoVNA-H con firmware DiSlord.
+
+**Novità v0.4:** l'intervallo impostato dalla pagina web viene applicato anche sullo schermo del NanoVNA; corretto lo sfasamento delle risposte all'avvio (versione mostrata come "NanoVNA Shell" e frequenze invertite).
 
 ---
 
@@ -124,7 +126,7 @@ M5Stack Cardputer ADV (ESP32-S3) · NanoVNA-H 2.8" (recent DiSlord firmware reco
 
 ### Quick install (no compiling)
 
-Prebuilt firmware is in [`bin/`](bin): **`nanoAdv_v0.3.bin`** (app, for M5Launcher from microSD) and **`nanoAdv_v0.3_merged.bin`** (4 MB full image, flash at `0x0` with esptool / M5Burner).
+Prebuilt firmware is in [`bin/`](bin): **`nanoAdv_v0.4.bin`** (app, for M5Launcher from microSD) and **`nanoAdv_v0.4_merged.bin`** (4 MB full image, flash at `0x0` with esptool / M5Burner).
 
 ### Build
 
@@ -136,7 +138,9 @@ The Cardputer creates the WiFi network **`nanoAdv`** (password **`nanovna73`**),
 
 ### Status
 
-🚧 **Work in progress** — current version **v0.3**, tested on Cardputer ADV + NanoVNA-H with DiSlord firmware.
+🚧 **Work in progress** — current version **v0.4**, tested on Cardputer ADV + NanoVNA-H with DiSlord firmware.
+
+**New in v0.4:** the range set from the web page is also applied to the NanoVNA's own screen; fixed a response misalignment at startup (version shown as "NanoVNA Shell" and reversed frequencies).
 
 ---
 
