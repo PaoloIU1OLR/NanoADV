@@ -1,5 +1,5 @@
 /*
-  nanoAdv v0.3  -  IU1OLR
+  nanoAdv v0.4  -  IU1OLR
   NanoVNA-H comandato dal M5Stack Cardputer ADV via USB-C (OTG),
   gestito interamente dalla pagina web (smartphone / tablet / PC).
   Lo schermo del Cardputer mostra solo: stato NanoVNA, rete, password, indirizzo.
@@ -24,7 +24,7 @@
   Se la rete di casa non risponde entro 15 s torna da solo alla rete "nanoAdv".
 */
 
-#define FW_VERSION "v0.3"
+#define FW_VERSION "v0.4"
 
 #include <M5Cardputer.h>
 #include <WiFi.h>
