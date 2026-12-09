@@ -15,6 +15,17 @@ Firmware per **M5Stack Cardputer ADV** che comanda un **NanoVNA-H** collegato vi
 </p>
 <p align="center"><i>La pagina web su iPhone (è la stessa di nanoTab) / The web page on an iPhone (same as nanoTab)</i></p>
 
+### Foto / Photos
+
+![Cardputer ADV collegato al NanoVNA-H](docs/foto_cardputer_nanovna.jpg)
+<p align="center"><i>Cardputer ADV collegato via USB-C al NanoVNA-H / Cardputer ADV connected to the NanoVNA-H via USB-C</i></p>
+
+<p align="center">
+  <img src="docs/foto_schermo_cardputer.jpg" width="49%" alt="Schermo del Cardputer: stato NanoVNA, rete, password, indirizzo">
+  <img src="docs/foto_pagina_web_pc.jpg" width="49%" alt="Pagina web nanoAdv sul PC">
+</p>
+<p align="center"><i>Lo schermo del Cardputer e la pagina web sul PC / The Cardputer screen and the web page on a PC</i></p>
+
 🇬🇧 [English below](#english)
 
 ---
