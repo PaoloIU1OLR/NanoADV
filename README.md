@@ -46,11 +46,18 @@ Così puoi:
 
 ### Cosa fa
 
-**Schermo del Cardputer** — volutamente essenziale, non serve toccarlo:
+**Schermo del Cardputer** — volutamente essenziale:
+- schermata di avvio colorata
 - NanoVNA **collegato / non collegato** (con la versione del firmware del NanoVNA)
 - **rete WiFi** e **password** a cui collegarsi
 - **indirizzo** della pagina web
 - numero di dispositivi collegati (in modalità rete del Cardputer)
+
+**Impostazioni sul Cardputer** (tasto **S** oppure **OK**)
+- **nome e password** della rete creata dal Cardputer (password 8-63 caratteri, oppure vuota per rete aperta)
+- **segnale acustico SWR** tipo sensore di parcheggio: bip sempre più fitti e acuti man mano che l'SWR scende, suono continuo quando l'antenna è accordata. Soglie impostabili (predefinite: bip sotto **3.0**, continuo sotto **1.2**) e volume da 1 a 10
+- tasto **B**: bip acceso / spento al volo
+- tasti nelle impostazioni: **;** e **.** scelgono, **OK** modifica, **,** e **/** cambiano i valori, **`** esce
 
 **Pagina web** (smartphone, tablet, PC — nessuna app da installare)
 - Grafici SWR, return loss, R / X / |Z| e carta di Smith, con cursore al tocco
@@ -78,8 +85,9 @@ Così puoi:
 
 Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 
-- **`nanoAdv_v0.4.bin`** — applicazione: copiala sulla microSD e installala con **M5Launcher**
-- **`nanoAdv_v0.4_merged.bin`** (4 MB) — immagine completa da scrivere all'indirizzo `0x0` con esptool / M5Burner
+- **`nanoAdv_v0.5.bin`** — applicazione: copiala sulla microSD e installala con **M5Launcher**
+- **`nanoAdv_v0.5_merged.bin`** (4 MB) — immagine completa da scrivere all'indirizzo `0x0` con esptool / M5Burner
+- nella stessa cartella resta anche la versione precedente (v0.4)
 
 ### Compilazione
 
@@ -92,15 +100,17 @@ Nella cartella [`bin/`](bin) trovi il firmware già compilato:
 ### Primo avvio
 
 1. Accendi il NanoVNA e collegalo al Cardputer col cavo OTG.
-2. Il Cardputer crea la rete WiFi **`nanoAdv`** (password **`nanovna73`**), scritta anche sul suo schermo.
+2. Il Cardputer crea la rete WiFi **`nanoAdv`** (password **`nanovna73`**, modificabili dalle impostazioni), scritta anche sul suo schermo.
 3. Collegati con il telefono e apri **http://192.168.4.1**.
 4. Da **WiFi → Cerca reti** puoi inserire la rete di casa: dopo il riavvio la pagina è su **http://nanoadv.local** o sull'indirizzo IP mostrato sul Cardputer. Se la rete di casa non è raggiungibile (es. in uscita POTA), dopo 15 secondi il Cardputer torna da solo alla rete `nanoAdv`.
 
 ### Stato del progetto
 
-🚧 **In sviluppo.** Versione attuale: **v0.4** — provata su Cardputer ADV + NanoVNA-H con firmware DiSlord.
+🚧 **In sviluppo.** Versione attuale: **v0.5** — provata su Cardputer ADV + NanoVNA-H con firmware DiSlord.
 
-**Novità v0.4:** l'intervallo impostato dalla pagina web viene applicato anche sullo schermo del NanoVNA; corretto lo sfasamento delle risposte all'avvio (versione mostrata come "NanoVNA Shell" e frequenze invertite).
+**Novità v0.5:** schermata di avvio; impostazioni sul Cardputer (nome e password della rete, segnale acustico SWR con soglie e volume).
+
+**v0.4:** l'intervallo impostato dalla pagina web viene applicato anche sullo schermo del NanoVNA; corretto lo sfasamento delle risposte all'avvio (versione mostrata come "NanoVNA Shell" e frequenze invertite).
 
 ---
 
@@ -115,7 +125,9 @@ nanoAdv is the pocket-size twin of [nanoTab](https://github.com/PaoloIU1OLR/Nano
 
 ### Features
 
-**Cardputer screen** — deliberately minimal, no interaction needed: NanoVNA **connected / not connected** (with its firmware version), **WiFi network** and **password** to join, **web page address**, number of connected clients in access point mode.
+**Cardputer screen** — deliberately minimal: colourful splash screen; NanoVNA **connected / not connected** (with its firmware version), **WiFi network** and **password** to join, **web page address**, number of connected clients in access point mode.
+
+**Settings on the Cardputer** (**S** or **OK** key): **name and password** of the Cardputer's own WiFi network (8-63 characters, or empty for an open network); **SWR beeper** like a parking sensor — faster, higher beeps as SWR drops, steady tone when the antenna is tuned, adjustable thresholds (default: beeps below **3.0**, steady below **1.2**) and volume 1-10. Key **B** toggles the beeper. In settings: **;** **.** select, **OK** edit, **,** **/** change values, **`** exit.
 
 **Web page** (phone, tablet, PC — no app needed): SWR, return loss, R / X / |Z| and Smith chart with touch cursor; resonance, minimum SWR, impedance, return loss, 2:1 and 1.5:1 bandwidth; ham band buttons 160 m – 70 cm plus full HF; full sweep control (start/stop, up to 1001 points, run/hold, single, center, zoom, shift); reference trace; **Touchstone .s1p**, **.csv** and **.png** export; guided calibration; raw NanoVNA command console; WiFi setup from the browser; works **offline** in access point mode.
 
@@ -126,7 +138,7 @@ M5Stack Cardputer ADV (ESP32-S3) · NanoVNA-H 2.8" (recent DiSlord firmware reco
 
 ### Quick install (no compiling)
 
-Prebuilt firmware is in [`bin/`](bin): **`nanoAdv_v0.4.bin`** (app, for M5Launcher from microSD) and **`nanoAdv_v0.4_merged.bin`** (4 MB full image, flash at `0x0` with esptool / M5Burner).
+Prebuilt firmware is in [`bin/`](bin): **`nanoAdv_v0.5.bin`** (app, for M5Launcher from microSD) and **`nanoAdv_v0.5_merged.bin`** (4 MB full image, flash at `0x0` with esptool / M5Burner). The previous version (v0.4) is kept in the same folder.
 
 ### Build
 
@@ -134,13 +146,15 @@ Arduino IDE 2.x, board **M5Cardputer** (M5Stack package 3.3.x), partition **Huge
 
 ### First start
 
-The Cardputer creates the WiFi network **`nanoAdv`** (password **`nanovna73`**), shown on its screen. Connect and open **http://192.168.4.1**. Use **WiFi → Cerca reti** to join your home network; then open **http://nanoadv.local** or the IP shown on the Cardputer. If the home network is not reachable, it falls back to its own network after 15 s.
+The Cardputer creates the WiFi network **`nanoAdv`** (password **`nanovna73`**, both changeable in settings), shown on its screen. Connect and open **http://192.168.4.1**. Use **WiFi → Cerca reti** to join your home network; then open **http://nanoadv.local** or the IP shown on the Cardputer. If the home network is not reachable, it falls back to its own network after 15 s.
 
 ### Status
 
-🚧 **Work in progress** — current version **v0.4**, tested on Cardputer ADV + NanoVNA-H with DiSlord firmware.
+🚧 **Work in progress** — current version **v0.5**, tested on Cardputer ADV + NanoVNA-H with DiSlord firmware.
 
-**New in v0.4:** the range set from the web page is also applied to the NanoVNA's own screen; fixed a response misalignment at startup (version shown as "NanoVNA Shell" and reversed frequencies).
+**New in v0.5:** splash screen; settings on the Cardputer (WiFi name and password, SWR beeper with thresholds and volume).
+
+**v0.4:** the range set from the web page is also applied to the NanoVNA's own screen; fixed a response misalignment at startup (version shown as "NanoVNA Shell" and reversed frequencies).
 
 ---
 

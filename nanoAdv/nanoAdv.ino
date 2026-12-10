@@ -1,16 +1,22 @@
 /*
-  nanoAdv v0.4  -  IU1OLR
+  nanoAdv v0.5  -  IU1OLR
   NanoVNA-H comandato dal M5Stack Cardputer ADV via USB-C (OTG),
   gestito interamente dalla pagina web (smartphone / tablet / PC).
-  Lo schermo del Cardputer mostra solo: stato NanoVNA, rete, password, indirizzo.
+  Lo schermo del Cardputer mostra: stato NanoVNA, rete, password, indirizzo.
 
   Versione "gemella" di nanoTab (Tab5): stesso protocollo (vna.h) e stessa pagina web (web.h).
 
   File del progetto:
-    nanoAdv.ino  avvio, WiFi, server web, schermo di stato
+    nanoAdv.ino  avvio, WiFi, server web
+    ui.h         schermata di avvio, schermata di stato, impostazioni, bip SWR
     vna.h        USB host + protocollo NanoVNA (sweep a segmenti fino a 1001 punti)
     calc.h       SWR, impedenza, return loss, preset di banda
     web.h        pagina web
+
+  Tasti sul Cardputer:
+    S oppure OK  pagina impostazioni (nome e password della rete nanoAdv, bip SWR, volume)
+    B            bip SWR acceso / spento
+                 (soglie impostabili: bip da SWR 3.0, continuo sotto 1.2)
 
   Arduino IDE: scheda M5Cardputer (core M5Stack 3.3.x), partizione Huge APP 3 MB,
   USB CDC On Boot "Disabled", USB Mode "USB-OTG (TinyUSB)".
@@ -19,12 +25,13 @@
   Collegamento: cavo/adattatore USB-C OTG dal Cardputer al NanoVNA-H.
   Il NanoVNA va acceso con la sua batteria (il Cardputer non lo alimenta).
 
-  WiFi: al primo avvio crea la rete "nanoAdv" (password nanovna73):
-  collegati e apri http://192.168.4.1 , poi da "WiFi" puoi inserire la rete di casa.
-  Se la rete di casa non risponde entro 15 s torna da solo alla rete "nanoAdv".
+  WiFi: al primo avvio crea la rete "nanoAdv" (password nanovna73), modificabili
+  dalle impostazioni; collegati e apri http://192.168.4.1 . Dalla pagina web
+  ("WiFi") puoi inserire la rete di casa: se non risponde entro 15 s
+  torna da solo alla rete del Cardputer.
 */
 
-#define FW_VERSION "v0.4"
+#define FW_VERSION "v0.5"
 
 #include <M5Cardputer.h>
 #include <WiFi.h>
@@ -36,16 +43,17 @@
 #include "calc.h"
 #include "web.h"
 
-#define AP_SSID  "nanoAdv"
-#define AP_PASS  "nanovna73"
 #define MDNS_NAME "nanoadv"
 
 static WebServer   server(80);
 static Preferences prefs;
 static bool        saveCfgPending = false;
 static uint32_t    saveCfgAt = 0;
-static bool        apMode = false;
-static String      netSsid, netPass, netUrl, netInfo;
+bool   apMode = false;
+String netSsid, netPass, netUrl;
+static String netInfo;
+
+#include "ui.h"
 
 // ============================================================================
 //  impostazioni
@@ -57,6 +65,7 @@ static void loadCfg() {
   cfg.points = prefs.getInt("points", cfg.points);
   cfg.band   = prefs.getInt("band",   cfg.band);
   cfg.run    = prefs.getBool("run",   true);
+  loadUiPrefs(prefs);
   prefs.end();
   if (cfg.stop <= cfg.start || cfg.start < 10000) { cfg.start = 6500000; cfg.stop = 7500000; }
   cfg.points = constrain(cfg.points, 11, VNA_MAXP);
@@ -71,6 +80,26 @@ static void saveCfgNow() {
   saveCfgPending = false;
 }
 
+// chiamata dalla pagina impostazioni (Salva) e dal tasto B
+static void settingsSave() {
+  bool netChanged = (uiMode == UI_SETTINGS) && (sSsid != apSsid || sPass != apPass);
+  prefs.begin("nanoadv", false);
+  prefs.putBool("beep", beepOn);
+  prefs.putUChar("vol", beepVol);
+  prefs.putUChar("bfrom", beepFrom);
+  prefs.putUChar("bcont", beepCont);
+  if (netChanged) { prefs.putString("apssid", sSsid); prefs.putString("appass", sPass); }
+  prefs.end();
+  beepApplyVolume();
+  if (netChanged) {
+    if (saveCfgPending) saveCfgNow();
+    msgScreen("Salvato - riavvio...");
+    delay(800);
+    ESP.restart();
+  }
+  if (uiMode == UI_SETTINGS) { uiMode = UI_STATUS; scrKey = ""; }
+}
+
 static void setRange(uint32_t s, uint32_t e, int band) {
   if (s < 10000) s = 10000;
   if (e > 1500000000UL) e = 1500000000UL;
@@ -81,105 +110,6 @@ static void setRange(uint32_t s, uint32_t e, int band) {
 }
 
 // ============================================================================
-//  schermo di stato (240 x 135) - ridisegnato solo quando cambia qualcosa
-// ============================================================================
-#define C_BG    0x0000
-#define C_BAR   0x10A2
-#define C_DIM   0x8C51
-#define C_TXT   0xFFFF
-#define C_OK    0x2E68
-#define C_BAD   0xF9A6
-#define C_AC    0xFEA0
-#define C_AC2   0x06DF
-
-static String scrKey;   // "firma" dell'ultimo disegno
-
-static void fitText(const String &s, int x, int y, int maxW) {
-  auto &d = M5Cardputer.Display;
-  String t = s;
-  while (t.length() > 1 && d.textWidth(t) > maxW) t.remove(t.length() - 1);
-  if (t.length() < s.length() && t.length() > 2) { t.remove(t.length() - 1); t += "~"; }
-  d.drawString(t, x, y);
-}
-
-static void drawScreen(bool force = false) {
-  bool conn = vnaConnected;
-  bool wifiUp = apMode || WiFi.status() == WL_CONNECTED;
-  int clients = apMode ? WiFi.softAPgetStationNum() : -1;
-  String ver = conn ? vnaVersion : String("");
-  String key = String(conn) + "|" + ver + "|" + wifiUp + "|" + clients + "|" + netUrl + "|" + netSsid;
-  if (!force && key == scrKey) return;
-  scrKey = key;
-
-  auto &d = M5Cardputer.Display;
-  d.startWrite();
-  d.fillScreen(C_BG);
-  d.setTextDatum(top_left);
-
-  // barra titolo
-  d.fillRect(0, 0, 240, 18, C_BAR);
-  d.setFont(&fonts::Font2);
-  d.setTextColor(C_AC, C_BAR);
-  d.drawString("nanoAdv", 4, 1);
-  d.setTextColor(C_DIM, C_BAR);
-  d.drawString(FW_VERSION "  IU1OLR", 66, 1);
-  if (clients >= 0) {
-    d.setTextDatum(top_right);
-    d.setTextColor(C_TXT, C_BAR);
-    d.drawString(String("client ") + clients, 236, 1);
-    d.setTextDatum(top_left);
-  }
-
-  // stato NanoVNA
-  d.fillCircle(11, 31, 6, conn ? C_OK : C_BAD);
-  d.setTextColor(conn ? C_OK : C_BAD, C_BG);
-  d.drawString(conn ? "NanoVNA collegato" : "NanoVNA non collegato", 24, 23);
-  d.setTextColor(C_DIM, C_BG);
-  fitText(conn ? (ver.length() ? ver : String("lettura versione...")) : String("collega via USB-C OTG"), 24, 40, 212);
-
-  d.drawFastHLine(0, 58, 240, C_BAR);
-
-  // rete e password
-  d.setTextColor(C_DIM, C_BG);
-  d.drawString(apMode ? "Rete" : "Rete casa", 4, 62);
-  d.drawString("Password", 4, 80);
-  d.setTextColor(wifiUp ? C_TXT : C_BAD, C_BG);
-  fitText(wifiUp ? netSsid : netSsid + " (persa)", 78, 62, 158);
-  d.setTextColor(C_TXT, C_BG);
-  fitText(netPass.length() ? netPass : String("(nessuna)"), 78, 80, 158);
-
-  // indirizzo pagina
-  d.setTextColor(C_DIM, C_BG);
-  d.drawString("Pagina web", 4, 98);
-  d.setFont(&fonts::Font4);
-  d.setTextColor(C_AC2, C_BG);
-  fitText(netUrl, 4, 112 - 2, 236);
-  d.setFont(&fonts::Font2);
-  if (!apMode) {
-    d.setTextColor(C_DIM, C_BG);
-    d.setTextDatum(top_right);
-    d.drawString(MDNS_NAME ".local", 236, 98);
-    d.setTextDatum(top_left);
-  }
-  d.endWrite();
-}
-
-static void bootMsg(const String &s) {
-  auto &d = M5Cardputer.Display;
-  d.fillScreen(C_BG);
-  d.setFont(&fonts::Font4);
-  d.setTextColor(C_AC, C_BG);
-  d.setTextDatum(middle_center);
-  d.drawString("nanoAdv", 120, 45);
-  d.setFont(&fonts::Font2);
-  d.setTextColor(C_DIM, C_BG);
-  d.drawString(FW_VERSION "  -  IU1OLR", 120, 70);
-  d.setTextColor(C_TXT, C_BG);
-  d.drawString(s, 120, 105);
-  d.setTextDatum(top_left);
-}
-
-// ============================================================================
 //  WiFi
 // ============================================================================
 static void wifiStart() {
@@ -187,7 +117,7 @@ static void wifiStart() {
   String ssid = prefs.getString("ssid", ""), pass = prefs.getString("pass", "");
   prefs.end();
   if (ssid.length()) {
-    bootMsg("Collegamento a " + ssid + "...");
+    splashStatus("Collegamento a " + ssid + "...");
     WiFi.mode(WIFI_STA);
     WiFi.setAutoReconnect(true);
     WiFi.begin(ssid.c_str(), pass.c_str());
@@ -201,13 +131,15 @@ static void wifiStart() {
       return;
     }
     WiFi.disconnect(true);
+    splashStatus("Rete di casa non trovata", C_BAD);
+    delay(600);
   }
   apMode = true;
   WiFi.mode(WIFI_AP_STA);
-  WiFi.softAP(AP_SSID, AP_PASS);
-  netSsid = AP_SSID; netPass = AP_PASS;
+  WiFi.softAP(apSsid.c_str(), apPass.length() ? apPass.c_str() : nullptr);
+  netSsid = apSsid; netPass = apPass;
   netUrl  = "http://" + WiFi.softAPIP().toString();
-  netInfo = "WiFi " AP_SSID "  " + WiFi.softAPIP().toString();
+  netInfo = "WiFi " + apSsid + "  " + WiFi.softAPIP().toString();
 }
 
 // ============================================================================
@@ -313,7 +245,7 @@ static void hWifi() {
   else { prefs.putString("ssid", server.arg("ssid")); prefs.putString("pass", server.arg("pass")); }
   prefs.end();
   server.send(200, "application/json", "{\"ok\":true}");
-  bootMsg("Riavvio...");
+  msgScreen("Riavvio...");
   delay(500);
   ESP.restart();
 }
@@ -336,32 +268,40 @@ static void webBegin() {
 // ============================================================================
 void setup() {
   auto mc = M5.config();
-  M5Cardputer.begin(mc, false);          // tastiera non usata
+  M5Cardputer.begin(mc, true);           // tastiera attiva (impostazioni, bip)
   // rotazione: si tiene quella impostata dalla libreria per il Cardputer ADV;
   // se per qualsiasi motivo lo schermo risultasse verticale, lo si porta in orizzontale
   if (M5Cardputer.Display.width() < M5Cardputer.Display.height())
     M5Cardputer.Display.setRotation((M5Cardputer.Display.getRotation() + 1) & 3);
   M5Cardputer.Display.setBrightness(120);
-  bootMsg("Avvio...");
+  uint32_t tSplash = millis();
+  splashDraw();
+  splashStatus("Avvio...");
 
   loadCfg();
-  bootMsg("Avvio USB host...");
+  beepApplyVolume();
+  splashStatus("Avvio USB host...");
   if (!usbBegin()) vnaMsg = "Errore avvio USB host";
   wifiStart();
-  bootMsg("Server web...");
+  splashStatus("Server web...");
   webBegin();
 
+  splashStatus("S impostazioni   -   B bip SWR", C_AC);
+  while (millis() - tSplash < 2500) delay(20);
+
   cfgChanged = true;
-  drawScreen(true);
+  drawStatus(true);
 }
 
 void loop() {
   M5Cardputer.update();
+  uiKeyboard();
   vnaLoop();
   server.handleClient();
+  beepTick();
   if (saveCfgPending && (int32_t)(millis() - saveCfgAt) > 0) saveCfgNow();
 
   static uint32_t tScr = 0;
-  if (millis() - tScr > 500) { tScr = millis(); drawScreen(); }
+  if (uiMode == UI_STATUS && millis() - tScr > 500) { tScr = millis(); drawStatus(); }
   delay(2);
 }
